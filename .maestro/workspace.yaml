@@ -7,10 +7,12 @@ appId: com.segueit.projects
 - tapOn: All projects
 - tapOn:
     id: project-demo
+    retryTapIfNoChange: true
+- assertVisible: Project
 - scrollUntilVisible:
-    element: New task
+    element: '.*New task.*'
     direction: DOWN
-- tapOn: New task
+- tapOn: '.*New task.*'
 - tapOn:
     id: task-title
 - inputText: Native smoke task
@@ -29,17 +31,17 @@ appId: com.segueit.projects
     direction: UP
 - assertVisible: Done
 - scrollUntilVisible:
-    element: Open task details and updates
+    element: '.*Open task details and updates.*'
     direction: DOWN
-- tapOn: Open task details and updates
+- tapOn: '.*Open task details and updates.*'
 - assertVisible: Test workspace web view
 - tapOn: Return to mobile screens
 - assertVisible: Native smoke task
 - tapOn:
     id: tab-menu
 - scrollUntilVisible:
-    element: Sign out
+    element: '.*Sign out.*'
     direction: DOWN
-- tapOn: Sign out
+- tapOn: '.*Sign out.*'
 - tapOn: Sign out
 - assertVisible: Test workspace sign-in

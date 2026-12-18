@@ -47,6 +47,7 @@ function createWorkspaceFixture() {
       const { pathname, searchParams } = new URL(req.url, 'http://localhost');
       const method = req.method;
       const session = req.headers.cookie ?? '';
+      if (process.env.SEGUE_FIXTURE_TRACE === '1') console.log(method + ' ' + pathname);
       const redirect = (destination, cookies) => {
         const headers = { Location: destination };
         if (cookies) headers['Set-Cookie'] = cookies;

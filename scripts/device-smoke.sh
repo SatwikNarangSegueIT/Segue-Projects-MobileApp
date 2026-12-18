@@ -7,7 +7,8 @@ report_failure() {
 
 trap 'report_failure "Device smoke command failed at line $LINENO."' ERR
 
-node tests/workspace-fixture.cjs &
+fixture_log="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/segue-workspace.log"
+SEGUE_FIXTURE_TRACE=1 node tests/workspace-fixture.cjs > "$fixture_log" 2>&1 &
 fixture_pid=$!
 trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
 curl --fail --silent --retry 8 --retry-connrefused http://127.0.0.1:8123/login >/dev/null
@@ -19,6 +20,9 @@ run_flow() {
     tail -22 "$log" | while IFS= read -r line; do
       clean_line=$(printf '%s' "$line" | sed -E $'s/\x1b\\[[0-9;]*[[:alpha:]]//g')
       if [ -n "$clean_line" ]; then report_failure "$clean_line"; fi
+    done
+    tail -20 "$fixture_log" | while IFS= read -r line; do
+      report_failure "Test workspace: $line"
     done
     return 1
   }
