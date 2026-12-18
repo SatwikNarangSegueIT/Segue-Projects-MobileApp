@@ -94,6 +94,7 @@ jobs:
     runs-on: macos-15
     needs: verify
     env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       EXPO_PUBLIC_SEGUE_URL: ${{ inputs.device_smoke && 'http://127.0.0.1:8123' || 'https://projects.segueit.com' }}
       SEGUE_LOCAL_HTTP: ${{ inputs.device_smoke && '1' || '0' }}
     steps:
@@ -102,6 +103,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: xcodebuild -version
       - run: npm ci
       - run: npx expo prebuild --platform ios --no-install
       - run: pod install
