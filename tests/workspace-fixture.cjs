@@ -35,7 +35,7 @@ async function bodyOf(req) {
 }
 
 function createWorkspaceFixture() {
-  const state = { tasks: [], favorites: false, refreshes: 0, goals: null, timeEntries: [] };
+  const state = { tasks: [], favorites: false, refreshes: 0, goals: null, timeEntries: [], signedOut: false };
   const today = new Date().toISOString().slice(0, 10);
   const project = () => ({
     ...projectRef, description: null, status: { name: 'Active' }, endDate: null, isArchived: false,
@@ -57,7 +57,13 @@ function createWorkspaceFixture() {
 
       if (method === 'POST' && pathname === '/sign-in') {
         state.refreshes = 0;
+        state.signedOut = false;
         return redirect('/home', [cookie('refresh', 'valid'), expiredCookie('access')]);
+      }
+      if (method === 'GET' && pathname === '/__fixture/verify') {
+        const taskUpdated = state.tasks.some(({ title, status }) => title === 'Native smoke task' && status.id === 'done');
+        const verified = state.refreshes > 0 && taskUpdated && state.signedOut;
+        return json(res, verified ? 200 : 409, { refreshed: state.refreshes > 0, taskUpdated, signedOut: state.signedOut });
       }
       if (pathname === '/login') {
         return html(res, '<h1>Test workspace sign-in</h1><form method="post" action="/sign-in"><button>Sign in to test workspace</button></form>');
@@ -74,6 +80,7 @@ function createWorkspaceFixture() {
         return json(res, 200, { success: true }, { 'Set-Cookie': cookie('access', 'valid') });
       }
       if (pathname === '/api/auth/logout' && method === 'POST') {
+        state.signedOut = true;
         return json(res, 204, undefined, { 'Set-Cookie': [expiredCookie('access'), expiredCookie('refresh')] });
       }
       if (!session.includes('access=valid')) {

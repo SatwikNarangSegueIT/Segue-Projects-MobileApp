@@ -29,7 +29,9 @@ appId: com.segueit.projects
     element:
       id: task-status
     direction: UP
-- assertVisible: Done
+- extendedWaitUntil:
+    visible: '.*Done.*'
+    timeout: 10000
 - scrollUntilVisible:
     element: '.*Open task details and updates.*'
     direction: DOWN

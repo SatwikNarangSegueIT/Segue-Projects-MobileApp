@@ -58,6 +58,8 @@ npm run bundle
 
 The GitHub Actions workflow builds an internal Android test APK and an iOS Simulator app. Its `device_smoke` option builds both apps against a local test workspace and exercises sign-in, task creation and status, web navigation, and sign-out on simulators. The names of these artifacts contain `fixture` so they can be distinguished from builds targeting the Segue workspace.
 
+The test workspace runs entirely on the CI runner. Mobile builds and fixture tests can run while the deployed database is unavailable. The mobile app connects to Segue's HTTP API, so a database migration can be handled by the backend while keeping the deployed API origin and contract.
+
 Store builds require organization-owned signing credentials. The proposed app identifiers are `com.segueit.projects` for both platforms. The custom scheme works through paths such as `segueproject://invite/<token>`. To open existing HTTPS invitation links in the installed app, the workspace origin must serve the Apple App Site Association and Android Digital Asset Links files for the signing identity.
 
 ## Session and data

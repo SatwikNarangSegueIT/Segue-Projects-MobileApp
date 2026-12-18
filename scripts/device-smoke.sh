@@ -51,3 +51,8 @@ case "${1:-}" in
     exit 2
     ;;
 esac
+
+curl --fail-with-body --silent --show-error http://127.0.0.1:8123/__fixture/verify || {
+  report_failure 'The test workspace did not record refresh, task completion, and sign-out.'
+  exit 1
+}
