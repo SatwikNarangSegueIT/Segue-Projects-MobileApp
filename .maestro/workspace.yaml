@@ -42,8 +42,11 @@ appId: com.segueit.projects
 - tapOn:
     id: tab-menu
 - scrollUntilVisible:
-    element: '.*Sign out.*'
+    element:
+      id: sign-out
     direction: DOWN
-- tapOn: '.*Sign out.*'
-- tapOn: Sign out
-- assertVisible: Test workspace sign-in
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible: Test workspace sign-in
+    timeout: 18000

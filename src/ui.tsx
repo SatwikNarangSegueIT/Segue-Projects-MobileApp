@@ -33,13 +33,13 @@ export function IconButton({ name, label, onPress }: { name: IconName; label: st
   );
 }
 
-export function Button({ label, icon, onPress, disabled, primary, danger }: {
-  label: string; icon?: IconName; onPress: () => void; disabled?: boolean; primary?: boolean; danger?: boolean;
+export function Button({ label, icon, onPress, disabled, primary, danger, testID }: {
+  label: string; icon?: IconName; onPress: () => void; disabled?: boolean; primary?: boolean; danger?: boolean; testID?: string;
 }) {
   const p = usePalette();
   const color = primary ? p.surface : danger ? p.danger : p.brand;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.button, {
         backgroundColor: primary ? p.brand : danger ? p.dangerSoft : p.soft,
         opacity: disabled ? 0.5 : pressed ? 0.72 : 1,

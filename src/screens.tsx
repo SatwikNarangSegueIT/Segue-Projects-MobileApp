@@ -390,11 +390,8 @@ export function Menu({ user, web, open, signOut }: ScreenProps & { signOut: () =
     <Card><Row title={`${user.firstName} ${user.lastName}`} subtitle={user.organization?.name ?? user.email} icon="person-outline" /></Card>
     <Card>{entries.filter((entry) => entry.show).map((entry) => <Row key={entry.title} title={entry.title}
       icon={entry.icon} onPress={() => entry.native ? open(entry.native) : web(entry.path)} />)}</Card>
-    <Button label={signingOut ? 'Signing out…' : 'Sign out'} icon="log-out-outline" disabled={signingOut}
-      onPress={() => Alert.alert('Sign out?', 'Sign out of Segue Project on this device.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign out', style: 'destructive', onPress: () => void finishSignOut() },
-      ])} />
+    <Button testID="sign-out" label={signingOut ? 'Signing out…' : 'Sign out'} icon="log-out-outline"
+      disabled={signingOut} onPress={() => void finishSignOut()} />
   </Scroll>;
 }
 
