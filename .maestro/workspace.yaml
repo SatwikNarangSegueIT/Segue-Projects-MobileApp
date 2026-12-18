@@ -45,8 +45,19 @@ appId: com.segueit.projects
     element:
       id: sign-out
     direction: DOWN
+- waitForAnimationToEnd:
+    timeout: 4000
 - tapOn:
     id: sign-out
+    retryTapIfNoChange: true
+- runFlow:
+    when:
+      visible:
+        text: Sign out
+    commands:
+      - tapOn:
+          text: Sign out
+          retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: Test workspace sign-in
     timeout: 18000
