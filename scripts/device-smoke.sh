@@ -16,16 +16,22 @@ export MAESTRO_CLI_NO_ANALYTICS=1
 
 run_flow() {
   local log="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/segue-maestro-${1}.log"
-  maestro --device "$2" test .maestro/workspace.yaml 2>&1 | tee "$log" || {
-    tail -22 "$log" | while IFS= read -r line; do
-      clean_line=$(printf '%s' "$line" | sed -E $'s/\x1b\\[[0-9;]*[[:alpha:]]//g')
-      if [ -n "$clean_line" ]; then report_failure "$clean_line"; fi
-    done
-    tail -20 "$fixture_log" | while IFS= read -r line; do
-      report_failure "Test workspace: $line"
-    done
-    return 1
-  }
+  if maestro --device "$2" test .maestro/workspace.yaml 2>&1 | tee "$log"; then
+    return
+  fi
+  if [[ "$1" == ios ]] && ! grep -q 'Flow workspace' "$log"; then
+    echo 'Retrying iOS automation after the driver failed to start.'
+    if maestro --device "$2" test .maestro/workspace.yaml 2>&1 | tee -a "$log"; then
+      return
+    fi
+  fi
+  sed -E $'s/\x1b\\[[0-9;]*[[:alpha:]]//g' "$log" |
+    grep -Ei 'exception|error|failed|could not|timed out' | grep -vE '^[[:space:]]+at ' |
+    tail -5 | while IFS= read -r line; do report_failure "$line"; done || true
+  tail -5 "$fixture_log" | while IFS= read -r line; do
+    report_failure "Test workspace: $line"
+  done
+  return 1
 }
 
 case "${1:-}" in
@@ -37,13 +43,23 @@ case "${1:-}" in
   ios)
     device_id=$(xcrun simctl list devices available -j | node -e '
       const data = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-      const phone = Object.values(data.devices).flat().find(device => device.name.startsWith("iPhone"));
+      const runtimes = Object.entries(data.devices).sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }));
+      const phone = runtimes.flatMap(([, devices]) => devices).find(device => device.name.startsWith("iPhone"));
       if (!phone) process.exit(1);
       console.log(phone.udid);
     ')
     xcrun simctl boot "$device_id"
     xcrun simctl bootstatus "$device_id" -b
     xcrun simctl install "$device_id" "ios/build/Build/Products/Release-iphonesimulator/SegueProject.app"
+    xcrun simctl launch "$device_id" com.segueit.projects
+    for attempt in {1..30}; do
+      if grep -qx 'GET /' "$fixture_log"; then break; fi
+      sleep 1
+    done
+    if ! grep -qx 'GET /' "$fixture_log"; then
+      report_failure 'The iOS app launched but did not reach the local workspace.'
+      exit 1
+    fi
     run_flow ios "$device_id"
     ;;
   *)
