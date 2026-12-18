@@ -14,9 +14,14 @@ on:
         type: choice
         options: [both, android, ios]
         default: both
+      fixture_run:
+        description: Run ID with an existing fixture package to retest
+        type: string
+        default: ''
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   verify:
@@ -39,6 +44,7 @@ jobs:
     env:
       EXPO_PUBLIC_SEGUE_URL: ${{ inputs.device_smoke && 'http://127.0.0.1:8123' || 'https://projects.segueit.com' }}
       SEGUE_LOCAL_HTTP: ${{ inputs.device_smoke && '1' || '0' }}
+      REUSE_FIXTURE: ${{ inputs.device_smoke && inputs.fixture_run != '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -50,13 +56,17 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Install Android SDK packages
+        if: env.REUSE_FIXTURE != 'true'
         run: |
           sdk_manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$sdk_manager" --licenses < <(yes) > /dev/null
           "$sdk_manager" --install 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
-      - run: npm ci
-      - run: npx expo prebuild --platform android --no-install
-      - run: |
+      - if: env.REUSE_FIXTURE != 'true'
+        run: npm ci
+      - if: env.REUSE_FIXTURE != 'true'
+        run: npx expo prebuild --platform android --no-install
+      - if: env.REUSE_FIXTURE != 'true'
+        run: |
           if [ "$SEGUE_LOCAL_HTTP" = 1 ]; then
             ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64
           else
@@ -64,15 +74,24 @@ jobs:
           fi
         working-directory: android
       - name: Verify Android package
+        if: env.REUSE_FIXTURE != 'true'
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n '1p' | grep -F "name='com.segueit.projects'"
-      - uses: actions/upload-artifact@v4
+      - if: env.REUSE_FIXTURE != 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.device_smoke && 'android-fixture-apk' || 'android-test-apk' }}
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+      - if: env.REUSE_FIXTURE == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: android-fixture-apk
+          path: android/app/build/outputs/apk/release
+          run-id: ${{ inputs.fixture_run }}
+          github-token: ${{ github.token }}
       - if: inputs.device_smoke
         run: bash scripts/install-maestro.sh
       - if: inputs.device_smoke
@@ -97,6 +116,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       EXPO_PUBLIC_SEGUE_URL: ${{ inputs.device_smoke && 'http://127.0.0.1:8123' || 'https://projects.segueit.com' }}
       SEGUE_LOCAL_HTTP: ${{ inputs.device_smoke && '1' || '0' }}
+      REUSE_FIXTURE: ${{ inputs.device_smoke && inputs.fixture_run != '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -104,11 +124,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: xcodebuild -version
-      - run: npm ci
-      - run: npx expo prebuild --platform ios --no-install
-      - run: pod install
+      - if: env.REUSE_FIXTURE != 'true'
+        run: npm ci
+      - if: env.REUSE_FIXTURE != 'true'
+        run: npx expo prebuild --platform ios --no-install
+      - if: env.REUSE_FIXTURE != 'true'
+        run: pod install
         working-directory: ios
       - name: Build with Xcode
+        if: env.REUSE_FIXTURE != 'true'
         run: |
           build_log="$RUNNER_TEMP/segue-ios-build.log"
           xcodebuild -workspace SegueProject.xcworkspace -scheme SegueProject \
@@ -121,17 +145,29 @@ jobs:
           }
         shell: bash
         working-directory: ios
-      - run: ditto -c -k --keepParent "ios/build/Build/Products/Release-iphonesimulator/SegueProject.app" ios/SegueProject-simulator.zip
+      - if: env.REUSE_FIXTURE != 'true'
+        run: ditto -c -k --keepParent "ios/build/Build/Products/Release-iphonesimulator/SegueProject.app" ios/SegueProject-simulator.zip
       - name: Verify iOS simulator package
+        if: env.REUSE_FIXTURE != 'true'
         run: |
           app=ios/build/Build/Products/Release-iphonesimulator/SegueProject.app
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.segueit.projects
           unzip -tq ios/SegueProject-simulator.zip
-      - uses: actions/upload-artifact@v4
+      - if: env.REUSE_FIXTURE != 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.device_smoke && 'ios-fixture-simulator' || 'ios-simulator-app' }}
           path: ios/SegueProject-simulator.zip
           if-no-files-found: error
+      - if: env.REUSE_FIXTURE == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-fixture-simulator
+          path: ios
+          run-id: ${{ inputs.fixture_run }}
+          github-token: ${{ github.token }}
+      - if: env.REUSE_FIXTURE == 'true'
+        run: ditto -x -k ios/SegueProject-simulator.zip ios/build/Build/Products/Release-iphonesimulator
       - if: inputs.device_smoke
         uses: actions/setup-java@v5
         with:
