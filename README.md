@@ -56,10 +56,12 @@ Expo generates `android/` and `ios/` from `app.config.js`. For a workspace other
 npm run bundle
 ```
 
-The GitHub Actions workflow builds an internal Android test APK and an iOS Simulator app. Store builds require organization-owned signing credentials. The proposed app identifiers are `com.segueit.projects` for both platforms. The custom scheme works through paths such as `segueproject://invite/<token>`. To open existing HTTPS invitation links in the installed app, the workspace origin must serve the Apple App Site Association and Android Digital Asset Links files for the signing identity.
+The GitHub Actions workflow builds an internal Android test APK and an iOS Simulator app. Its `device_smoke` option builds both apps against a local test workspace and exercises sign-in, task creation and status, web navigation, and sign-out on simulators. The names of these artifacts contain `fixture` so they can be distinguished from builds targeting the Segue workspace.
+
+Store builds require organization-owned signing credentials. The proposed app identifiers are `com.segueit.projects` for both platforms. The custom scheme works through paths such as `segueproject://invite/<token>`. To open existing HTTPS invitation links in the installed app, the workspace origin must serve the Apple App Site Association and Android Digital Asset Links files for the signing identity.
 
 ## Session and data
 
-Sign-in and account recovery run in the workspace's WebView. Native screens make same-origin requests from that WebView and reuse its HTTP-only cookies, refresh tokens, and workspace selection. The app does not copy session cookies to JavaScript or a separate credential store. API permissions still apply to every native request. Links outside the configured origin open through the device.
+Sign-in and account recovery run in the workspace's WebView. Native screens make same-origin requests from that WebView and reuse its HTTP-only cookies, refresh tokens, and workspace selection. The app does not copy session cookies to JavaScript or a separate credential store. API permissions still apply to every native request. Sign out from **More** to end the current session on this device. Links outside the configured origin open through the device.
 
 Read [verification.md](verification.md) for the role and workflow checks to use on devices.

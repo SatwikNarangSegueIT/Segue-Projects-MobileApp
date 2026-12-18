@@ -50,6 +50,7 @@ function MobileApp() {
   const sessionRequest = useRef(0);
   const preferWeb = useRef(false);
   const [source, setSource] = useState<{ uri: string }>();
+  const [browserEpoch, setBrowserEpoch] = useState(0);
   const [user, setUser] = useState<User>();
   const [webVisible, setWebVisible] = useState(true);
   const [webBack, setWebBack] = useState(false);
@@ -65,10 +66,10 @@ function MobileApp() {
     pending.current.clear();
   }, []);
 
-  const goWeb = useCallback((input: string) => {
+  const goWeb = useCallback((input: string, keepWorkspace = true) => {
     const path = workspacePath(input);
     if (!path) return;
-    preferWeb.current = true;
+    preferWeb.current = keepWorkspace;
     setWebVisible(true);
     setLoadError('');
     const url = origin + path;
@@ -125,6 +126,18 @@ function MobileApp() {
     setStack([{ kind: 'home' }]);
   }, []);
 
+  const signOut = useCallback(async () => {
+    await request<void>('/auth/logout', 'POST');
+    ready.current = false;
+    ++sessionRequest.current;
+    cancelRequests();
+    preferWeb.current = false;
+    clearUser();
+    setWebBack(false);
+    setSource({ uri: origin + '/login' });
+    setBrowserEpoch((current) => current + 1);
+  }, [cancelRequests, clearUser, request]);
+
   const onRoute = useCallback((path: string) => {
     ready.current = true;
     latestRoute.current = path;
@@ -148,7 +161,9 @@ function MobileApp() {
       if (attempt !== sessionRequest.current) return;
       if (error instanceof ApiError && error.status === 401) {
         clearUser();
-        goWeb('/login?next=' + encodeURIComponent(path));
+        goWeb('/login?next=' + encodeURIComponent(path), preferWeb.current);
+      } else if (!userRef.current) {
+        setLoadError(error.message || 'Could not verify the workspace session.');
       }
     });
   }, [clearUser, goWeb, request]);
@@ -175,7 +190,7 @@ function MobileApp() {
             typeof cause === 'string' ? cause : 'The workspace could not complete this request.'));
           if (message.status === 401 && !isPublicPage(latestRoute.current)) {
             clearUser();
-            goWeb('/login?next=' + encodeURIComponent(latestRoute.current));
+            goWeb('/login?next=' + encodeURIComponent(latestRoute.current), preferWeb.current);
           }
         }
       }
@@ -233,7 +248,7 @@ function MobileApp() {
       case 'home': content = <Home {...props} />; break;
       case 'projects': content = <Projects {...props} />; break;
       case 'work': content = <Work {...props} />; break;
-      case 'menu': content = <Menu {...props} />; break;
+      case 'menu': content = <Menu {...props} signOut={signOut} />; break;
       case 'notifications': content = <Notifications {...props} />; break;
       case 'goals': content = <Goals {...props} />; break;
       case 'timesheets': content = <Timesheets {...props} />; break;
@@ -267,6 +282,7 @@ function MobileApp() {
         pointerEvents={webVisible ? 'auto' : 'none'} accessibilityElementsHidden={!webVisible}
         importantForAccessibility={webVisible ? 'auto' : 'no-hide-descendants'}>
         <WebView
+          key={browserEpoch}
           ref={browser}
           source={source}
           originWhitelist={['*']}
@@ -326,7 +342,7 @@ function MobileApp() {
         </View>
         <View style={styles.fill}>{content}</View>
         <View style={[local.tabs, { backgroundColor: p.surface, borderColor: p.line }]}>
-          {tabs.filter((tab) => tab.show).map((tab) => <Pressable key={tab.kind} accessibilityRole="tab"
+          {tabs.filter((tab) => tab.show).map((tab) => <Pressable key={tab.kind} testID={`tab-${tab.kind}`} accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === tab.kind }} onPress={() => navigate({ kind: tab.kind })}
             style={[local.tab, activeTab === tab.kind && { backgroundColor: p.soft }]}>
             <Icon name={tab.icon} color={activeTab === tab.kind ? p.brand : p.muted} />

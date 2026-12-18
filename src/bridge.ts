@@ -39,6 +39,22 @@ export function bootstrapScript(origin: string, channel: string): string {
 
       let refresh;
       let generation = 0;
+      const networkFetch = window.fetch.bind(window);
+      const refreshSession = (input, options) => {
+        refresh ??= networkFetch(input, options).then((result) => {
+          if (result.ok) generation++;
+          return result;
+        }).finally(() => { refresh = undefined; });
+        return refresh.then((result) => result.clone());
+      };
+      window.fetch = (input, options) => {
+        const request = input instanceof Request ? input : undefined;
+        const method = (options?.method ?? request?.method ?? 'GET').toUpperCase();
+        if (method === 'POST' && new URL(request?.url ?? input, location.href).href === location.origin + '/api/auth/refresh') {
+          return refreshSession(input, options);
+        }
+        return networkFetch(input, options);
+      };
       const send = (path, method, body) => fetch(path, {
         method, body: body === undefined ? undefined : JSON.stringify(body),
         headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -52,11 +68,7 @@ export function bootstrapScript(origin: string, channel: string): string {
           let response = await send(path, method, body);
           if (response.status === 401 && generation !== initialGeneration) response = await send(path, method, body);
           if (response.status === 401) {
-            refresh ??= send('/api/auth/refresh', 'POST').then((result) => {
-              if (result.ok) generation++;
-              return result;
-            }).finally(() => { refresh = undefined; });
-            const result = await refresh;
+            const result = await send('/api/auth/refresh', 'POST');
             if (result.ok) response = await send(path, method, body);
             else response = result;
           }

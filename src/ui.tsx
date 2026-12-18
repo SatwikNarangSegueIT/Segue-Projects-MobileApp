@@ -60,8 +60,8 @@ export function Card({ children }: PropsWithChildren) {
   return <View style={[styles.card, { backgroundColor: p.surface, borderColor: p.line }]}>{children}</View>;
 }
 
-export function Row({ title, subtitle, icon, indicator, onPress, trailing }: {
-  title: string; subtitle?: string; icon?: IconName; indicator?: string | null; onPress?: () => void; trailing?: ReactNode;
+export function Row({ title, subtitle, icon, indicator, onPress, trailing, testID }: {
+  title: string; subtitle?: string; icon?: IconName; indicator?: string | null; onPress?: () => void; trailing?: ReactNode; testID?: string;
 }) {
   const p = usePalette();
   const content = <>
@@ -75,8 +75,8 @@ export function Row({ title, subtitle, icon, indicator, onPress, trailing }: {
   </>;
   const rowStyle = [styles.row, { borderBottomColor: p.line }];
   return onPress
-    ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [...rowStyle, pressed && { backgroundColor: p.soft }]}>{content}</Pressable>
-    : <View style={rowStyle}>{content}</View>;
+    ? <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [...rowStyle, pressed && { backgroundColor: p.soft }]}>{content}</Pressable>
+    : <View testID={testID} style={rowStyle}>{content}</View>;
 }
 
 export function Info({ text, error, retry }: { text: string; error?: boolean; retry?: () => void }) {

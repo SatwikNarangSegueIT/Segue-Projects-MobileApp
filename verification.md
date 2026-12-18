@@ -1,5 +1,17 @@
 # Device verification
 
+Run the automated workspace bridge test with Playwright's Chromium or a locally installed Chromium:
+
+```sh
+npm ci
+npx playwright-core install chromium
+npm test
+```
+
+Set `SEGUE_CHROMIUM_PATH` to use an installed Chromium executable. The test uses a loopback-only test server. It covers links, sign-in, shared session refresh, the task and time mutations, daily goals, CSV export, and sign-out. Run **Native builds** with `device_smoke` enabled to also exercise the installed apps on simulators against that test workspace.
+
+## Segue-Project deployment
+
 Use a test deployment of Segue-Project and devices or simulators for both platforms. Prepare a root admin, a coordinator, a project leader, a member who does not lead the project, and a client viewer. Use distinct tenants and leave production data untouched.
 
 1. Accept an invitation, sign in, enroll an authenticator, and save the recovery codes. Retry sign-in with both the authenticator and a recovery code. Confirm the app restores a remembered session, refreshes an expired access token, and returns to sign-in after logout or account reset.

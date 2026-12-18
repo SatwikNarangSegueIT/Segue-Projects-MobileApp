@@ -37,7 +37,7 @@ function TaskRow({ task, open, showProject }: { task: TaskPreview; open: ScreenP
 }
 
 function ProjectRow({ project, open }: { project: Project; open: ScreenProps['open'] }) {
-  return <Row title={project.name} icon="folder-open-outline" subtitle={`${project.key} · ${project.status.name} · ${project.stats.progress}% complete`}
+  return <Row testID={`project-${project.id}`} title={project.name} icon="folder-open-outline" subtitle={`${project.key} · ${project.status.name} · ${project.stats.progress}% complete`}
     onPress={() => open({ kind: 'project', id: project.id })} />;
 }
 
@@ -174,11 +174,11 @@ export function ProjectScreen({ id, request, open, web, user }: ScreenProps & { 
         <Button label={data.isFavorite ? 'Remove favorite' : 'Add favorite'} icon={data.isFavorite ? 'star' : 'star-outline'}
           disabled={saving || project.loading} onPress={toggleFavorite} />
       </View>
+      {!isClient && <ProjectTasks id={id} open={open} request={request} allowCreate={!!data.access?.canEdit && !data.isArchived} />}
       <Heading>Project views</Heading>
       <Card>{projectLinks.filter((link) => (!isClient || link.client) &&
         (link.section !== 'automations' || data.access?.canManage)).map((link) => <Row key={link.section}
         title={link.title} icon={link.icon} onPress={() => web(projectPath(id, link.section))} />)}</Card>
-      {!isClient && <ProjectTasks id={id} open={open} request={request} allowCreate={!!data.access?.canEdit && !data.isArchived} />}
     </>}
   </Scroll>;
 }
@@ -265,7 +265,7 @@ export function TaskScreen({ id, projectId, request, web }: ScreenProps & { id: 
         <Text accessibilityRole="header" style={local.heroTitle}>{data.title}</Text>
       </View>
       <Card>
-        <Row title="Status" subtitle={data.status.name} indicator={data.status.color}
+        <Row testID="task-status" title="Status" subtitle={data.status.name} indicator={data.status.color}
           onPress={data.canEdit ? () => setEditStatus(!editStatus) : undefined} />
         <Row title="Priority" subtitle={data.priority.name} indicator={data.priority.color} />
         <Row title="Schedule" subtitle={`${displayDate(data.startDate)} → ${displayDate(data.dueDate)}`} icon="calendar-outline" />
@@ -304,7 +304,7 @@ export function NewTask({ projectId, request, open }: ScreenProps & { projectId:
     }
   }
   return <Scroll>
-    <Field value={title} onChangeText={setTitle} label="Task title" maxLength={250} autoFocus />
+    <Field testID="task-title" value={title} onChangeText={setTitle} label="Task title" maxLength={250} autoFocus />
     <Field value={description} onChangeText={setDescription} label="Description" maxLength={20000} multiline />
     {error && <Info error text={error} />}
     <Button label={saving ? 'Creating…' : 'Create task'} primary disabled={saving || !title.trim()} onPress={save} />
@@ -355,8 +355,18 @@ export function Notifications({ request, web }: ScreenProps) {
   </Scroll>;
 }
 
-export function Menu({ user, web, open }: ScreenProps) {
+export function Menu({ user, web, open, signOut }: ScreenProps & { signOut: () => Promise<void> }) {
   const root = user.role === 'ROOT' && !user.organization;
+  const [signingOut, setSigningOut] = useState(false);
+  async function finishSignOut() {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } catch (error) {
+      Alert.alert('Could not sign out', error instanceof Error ? error.message : 'Try again.');
+      setSigningOut(false);
+    }
+  }
   const entries: { path: string; title: string; icon: IconName; show: boolean; native?: Screen }[] = [
     { path: '/daily-goals', title: 'Daily goals', icon: 'checkbox-outline', show: !viewer(user) && !root, native: { kind: 'goals' } },
     { path: '/my-work', title: 'My work · Calendar and issues', icon: 'today-outline', show: !viewer(user) && !root },
@@ -380,6 +390,11 @@ export function Menu({ user, web, open }: ScreenProps) {
     <Card><Row title={`${user.firstName} ${user.lastName}`} subtitle={user.organization?.name ?? user.email} icon="person-outline" /></Card>
     <Card>{entries.filter((entry) => entry.show).map((entry) => <Row key={entry.title} title={entry.title}
       icon={entry.icon} onPress={() => entry.native ? open(entry.native) : web(entry.path)} />)}</Card>
+    <Button label={signingOut ? 'Signing out…' : 'Sign out'} icon="log-out-outline" disabled={signingOut}
+      onPress={() => Alert.alert('Sign out?', 'Sign out of Segue Project on this device.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign out', style: 'destructive', onPress: () => void finishSignOut() },
+      ])} />
   </Scroll>;
 }
 

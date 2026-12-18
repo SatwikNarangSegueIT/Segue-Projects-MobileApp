@@ -8,7 +8,8 @@
     "android": "expo run:android --port 8100",
     "ios": "expo run:ios --port 8100",
     "typecheck": "tsc --noEmit",
-    "bundle": "expo export --platform all"
+    "bundle": "expo export --platform all",
+    "test": "node --test tests/*.test.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.0",
+    "playwright-core": "^1.66.1",
     "typescript": "~5.9.2"
   }
 }

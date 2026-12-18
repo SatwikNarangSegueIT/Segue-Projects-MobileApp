@@ -16,8 +16,9 @@ export default {
   ios: {
     bundleIdentifier: 'com.segueit.projects',
     supportsTablet: true,
-    associatedDomains: [`applinks:${url.hostname}`],
-    ...(localHttp ? { infoPlist: { NSAppTransportSecurity: { NSAllowsArbitraryLoadsInWebContent: true } } } : {}),
+    ...(localHttp
+      ? { infoPlist: { NSAppTransportSecurity: { NSAllowsArbitraryLoadsInWebContent: true } } }
+      : { associatedDomains: [`applinks:${url.hostname}`] }),
   },
   android: {
     package: 'com.segueit.projects',

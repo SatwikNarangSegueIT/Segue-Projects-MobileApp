@@ -1,0 +1,35 @@
+appId: com.segueit.projects
+---
+- launchApp:
+    clearState: true
+- tapOn: Sign in to test workspace
+- assertVisible: Hello, Mobile
+- tapOn: All projects
+- tapOn:
+    id: project-demo
+- scrollUntilVisible:
+    element: New task
+    direction: DOWN
+- tapOn: New task
+- tapOn:
+    id: task-title
+- inputText: Native smoke task
+- hideKeyboard
+- tapOn: Create task
+- assertVisible: Native smoke task
+- tapOn:
+    id: task-status
+- tapOn: Done
+- assertVisible: Done
+- tapOn: Open task details and updates
+- assertVisible: Test workspace web view
+- tapOn: Return to mobile screens
+- assertVisible: Native smoke task
+- tapOn:
+    id: tab-menu
+- scrollUntilVisible:
+    element: Sign out
+    direction: DOWN
+- tapOn: Sign out
+- tapOn: Sign out
+- assertVisible: Test workspace sign-in
