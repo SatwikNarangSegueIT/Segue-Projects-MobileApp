@@ -18,6 +18,11 @@ on:
         description: Run ID with an existing fixture package to retest
         type: string
         default: ''
+      ios_runner:
+        description: Standard GitHub macOS runner for iOS
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 permissions:
   contents: read
@@ -110,7 +115,7 @@ jobs:
 
   ios:
     if: inputs.platform != 'android'
-    runs-on: macos-15
+    runs-on: ${{ inputs.ios_runner || 'macos-15' }}
     needs: verify
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
