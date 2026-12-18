@@ -19,8 +19,18 @@ appId: com.segueit.projects
 - assertVisible: Native smoke task
 - tapOn:
     id: task-status
+- scrollUntilVisible:
+    element: Done
+    direction: DOWN
 - tapOn: Done
+- scrollUntilVisible:
+    element:
+      id: task-status
+    direction: UP
 - assertVisible: Done
+- scrollUntilVisible:
+    element: Open task details and updates
+    direction: DOWN
 - tapOn: Open task details and updates
 - assertVisible: Test workspace web view
 - tapOn: Return to mobile screens
