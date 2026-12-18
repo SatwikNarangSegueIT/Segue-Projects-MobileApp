@@ -17,8 +17,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -34,17 +34,20 @@ jobs:
       EXPO_PUBLIC_SEGUE_URL: ${{ inputs.device_smoke && 'http://127.0.0.1:8123' || 'https://projects.segueit.com' }}
       SEGUE_LOCAL_HTTP: ${{ inputs.device_smoke && '1' || '0' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+      - name: Install Android SDK packages
+        run: |
+          sdk_manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdk_manager" --licenses < <(yes) > /dev/null
+          "$sdk_manager" --install 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
       - run: |
@@ -54,6 +57,11 @@ jobs:
             ./gradlew :app:assembleRelease
           fi
         working-directory: android
+      - name: Verify Android package
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n '1p' | grep -F "name='com.segueit.projects'"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.device_smoke && 'android-fixture-apk' || 'android-test-apk' }}
@@ -82,8 +90,8 @@ jobs:
       EXPO_PUBLIC_SEGUE_URL: ${{ inputs.device_smoke && 'http://127.0.0.1:8123' || 'https://projects.segueit.com' }}
       SEGUE_LOCAL_HTTP: ${{ inputs.device_smoke && '1' || '0' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -97,13 +105,18 @@ jobs:
           -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
         working-directory: ios
       - run: ditto -c -k --keepParent "ios/build/Build/Products/Release-iphonesimulator/SegueProject.app" ios/SegueProject-simulator.zip
+      - name: Verify iOS simulator package
+        run: |
+          app=ios/build/Build/Products/Release-iphonesimulator/SegueProject.app
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.segueit.projects
+          unzip -tq ios/SegueProject-simulator.zip
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.device_smoke && 'ios-fixture-simulator' || 'ios-simulator-app' }}
           path: ios/SegueProject-simulator.zip
           if-no-files-found: error
       - if: inputs.device_smoke
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
