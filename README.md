@@ -41,7 +41,7 @@ The native interface follows the device light or dark appearance. The workspace 
 
 ## Development builds
 
-Requires Node.js 22 or newer and npm. Android uses the Android SDK, Android Studio or an attached device, and JDK 17 or newer. iOS uses macOS, Xcode, and CocoaPods.
+Requires Node.js 22 or newer and npm. Android uses the Android SDK, Android Studio or an attached device, and JDK 17 or newer. For iOS, use macOS, Xcode 26.3 as configured in CI, and CocoaPods.
 
 ```sh
 npm ci
