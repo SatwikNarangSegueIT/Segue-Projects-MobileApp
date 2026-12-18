@@ -9,6 +9,11 @@ on:
         description: Exercise the app on both simulators against a local test workspace
         type: boolean
         default: false
+      platform:
+        description: Platform to build
+        type: choice
+        options: [both, android, ios]
+        default: both
 
 permissions:
   contents: read
@@ -28,6 +33,7 @@ jobs:
       - run: npm test
 
   android:
+    if: inputs.platform != 'ios'
     runs-on: ubuntu-latest
     needs: verify
     env:
@@ -84,6 +90,7 @@ jobs:
           script: bash scripts/device-smoke.sh android
 
   ios:
+    if: inputs.platform != 'android'
     runs-on: macos-15
     needs: verify
     env:
@@ -99,10 +106,18 @@ jobs:
       - run: npx expo prebuild --platform ios --no-install
       - run: pod install
         working-directory: ios
-      - run: |
+      - name: Build with Xcode
+        run: |
+          build_log="$RUNNER_TEMP/segue-ios-build.log"
           xcodebuild -workspace SegueProject.xcworkspace -scheme SegueProject \
           -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' \
-          -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$build_log" || {
+            grep -E 'error:|fatal error:|^\*\* BUILD FAILED|PhaseScriptExecution.*failed' "$build_log" | tail -18 | while IFS= read -r line; do
+              printf '::error title=Xcode build::%s\n' "${line//%/%25}"
+            done
+            exit 1
+          }
+        shell: bash
         working-directory: ios
       - run: ditto -c -k --keepParent "ios/build/Build/Products/Release-iphonesimulator/SegueProject.app" ios/SegueProject-simulator.zip
       - name: Verify iOS simulator package
