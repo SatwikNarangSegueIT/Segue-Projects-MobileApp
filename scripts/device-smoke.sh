@@ -11,7 +11,7 @@ fixture_log="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/segue-workspace.log"
 SEGUE_FIXTURE_TRACE=1 node tests/workspace-fixture.cjs > "$fixture_log" 2>&1 &
 fixture_pid=$!
 trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
-curl --fail --silent --retry 8 --retry-connrefused http://127.0.0.1:8123/login >/dev/null
+curl --fail --silent --retry 8 --retry-connrefused http://127.0.0.1:8123/__fixture/health >/dev/null
 export MAESTRO_CLI_NO_ANALYTICS=1
 
 run_flow() {
@@ -53,10 +53,10 @@ case "${1:-}" in
     xcrun simctl install "$device_id" "ios/build/Build/Products/Release-iphonesimulator/SegueProject.app"
     xcrun simctl launch "$device_id" com.segueit.projects
     for attempt in {1..30}; do
-      if grep -qx 'GET /' "$fixture_log"; then break; fi
+      if grep -qx 'GET /api/auth/me' "$fixture_log"; then break; fi
       sleep 1
     done
-    if ! grep -qx 'GET /' "$fixture_log"; then
+    if ! grep -qx 'GET /api/auth/me' "$fixture_log"; then
       report_failure 'The iOS app launched but did not reach the local workspace.'
       exit 1
     fi

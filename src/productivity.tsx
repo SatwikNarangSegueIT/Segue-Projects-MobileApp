@@ -17,10 +17,10 @@ interface GoalEntry {
 }
 
 export function Goals(props: ScreenProps) {
-  const { request, web } = props;
+  const { request, go } = props;
   const today = useData<{ date: string }>(request, '/daily-goals/today');
   return <Scroll>
-    <Button label="History and team goals" icon="open-outline" onPress={() => web('/daily-goals')} />
+    <Button label="History and team goals" icon="open-outline" onPress={() => go('/daily-goals')} />
     {today.loading && !today.data && <Loading />}
     {today.error && <Info text={today.error} error retry={today.reload} />}
     {today.data && <GoalsForDate key={today.data.date} date={today.data.date} request={request} />}
@@ -99,7 +99,7 @@ type TimeEntry = {
   isBillable: boolean;
 };
 
-export function Timesheets({ user, request, web }: ScreenProps) {
+export function Timesheets({ user, request, go }: ScreenProps) {
   const p = usePalette();
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(false);
@@ -113,7 +113,7 @@ export function Timesheets({ user, request, web }: ScreenProps) {
   return <Scroll refreshing={list.loading && !!list.data} refresh={reload}>
     <View style={styles.buttons}>
       <Button label={editing ? 'Close form' : 'Log time'} icon={editing ? 'close-outline' : 'add'} primary onPress={() => setEditing(!editing)} />
-      <Button label="Approvals and charts" icon="open-outline" onPress={() => web('/timesheets')} />
+      <Button label="Approvals and charts" icon="open-outline" onPress={() => go('/timesheets')} />
     </View>
     {editing && <LogTime user={user} request={request} saved={() => { setEditing(false); setPage(1); reload(); }} />}
     {summary.data && <Info text={`${duration(summary.data.totalMinutes)} logged · ${duration(summary.data.billableMinutes)} billable · ${summary.data.entries} entries`} />}

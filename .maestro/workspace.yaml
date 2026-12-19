@@ -2,7 +2,15 @@ appId: com.segueit.projects
 ---
 - launchApp:
     clearState: true
-- tapOn: Sign in to test workspace
+- tapOn:
+    id: login-email
+- inputText: tester@example.test
+- tapOn:
+    id: login-password
+- inputText: fixture-test-password
+- hideKeyboard
+- tapOn:
+    id: sign-in
 - assertVisible: Hello, Mobile
 - tapOn: All projects
 - tapOn:
@@ -10,9 +18,9 @@ appId: com.segueit.projects
     retryTapIfNoChange: true
 - assertVisible: Project
 - scrollUntilVisible:
-    element: '.*New task.*'
+    element: New task
     direction: DOWN
-- tapOn: '.*New task.*'
+- tapOn: New task
 - tapOn:
     id: task-title
 - inputText: Native smoke task
@@ -33,31 +41,17 @@ appId: com.segueit.projects
     visible: '.*Done.*'
     timeout: 10000
 - scrollUntilVisible:
-    element: '.*Open task details and updates.*'
+    element: Task details and updates
     direction: DOWN
-- tapOn: '.*Open task details and updates.*'
-- assertVisible: Test workspace web view
-- tapOn: Return to mobile screens
-- assertVisible: Native smoke task
+- tapOn: Task details and updates
+- assertVisible: Edit task
 - tapOn:
     id: tab-menu
-- scrollUntilVisible:
-    element:
-      id: sign-out
-    direction: DOWN
-- waitForAnimationToEnd:
-    timeout: 4000
+- assertVisible: Workspace
 - tapOn:
     id: sign-out
     retryTapIfNoChange: true
-- runFlow:
-    when:
-      visible:
-        text: Sign out
-    commands:
-      - tapOn:
-          text: Sign out
-          retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: Test workspace sign-in
+    visible:
+      id: sign-in
     timeout: 18000

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { Request } from './bridge';
+import type { Request } from './api';
 import { useData, useDebounced } from './data';
 import { projectPath } from './links';
 import { dateKey, displayDate, workBucket, workBuckets, type Dashboard, type Lookup, type Notice, type Page, type Project, type ProjectRef, type Task, type TaskPreview, type User } from './model';
@@ -16,7 +16,7 @@ export interface ScreenProps {
   user: User;
   request: Request;
   open: (screen: Screen) => void;
-  web: (path: string) => void;
+  go: (path: string) => void;
 }
 
 export const viewer = (user: User) => user.role === 'VIEWER';
@@ -51,7 +51,7 @@ export function Pager({ meta, setPage }: { meta?: Page<unknown>['meta']; setPage
   </View>;
 }
 
-export function Home({ request, user, open, web }: ScreenProps) {
+export function Home({ request, user, open, go }: ScreenProps) {
   const result = useData<Dashboard>(request, '/dashboard');
   const p = usePalette();
   const dashboard = result.data;
@@ -90,14 +90,14 @@ export function Home({ request, user, open, web }: ScreenProps) {
       {!!dashboard.upcomingMilestones.length && <View style={styles.section}>
         <Heading>Upcoming milestones</Heading>
         <Card>{dashboard.upcomingMilestones.map((milestone) => <Row key={milestone.id} title={milestone.name} icon="flag-outline"
-          subtitle={`${milestone.project.name} · ${displayDate(milestone.dueDate)}`} onPress={() => web(projectPath(milestone.project.id, 'milestones'))} />)}</Card>
+          subtitle={`${milestone.project.name} · ${displayDate(milestone.dueDate)}`} onPress={() => go(projectPath(milestone.project.id, 'milestones'))} />)}</Card>
       </View>}
     </>}
-    <Button label="Open workspace dashboard" icon="open-outline" onPress={() => web('/home')} />
+    <Button label="Workspace overview" icon="open-outline" onPress={() => go('/home')} />
   </Scroll>;
 }
 
-export function Projects({ request, user, open, web }: ScreenProps) {
+export function Projects({ request, user, open, go }: ScreenProps) {
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<'active' | 'favorites' | 'archived'>('active');
   const [page, setPage] = useState(1);
@@ -124,13 +124,13 @@ export function Projects({ request, user, open, web }: ScreenProps) {
       : <Info text="No matching projects." />)}
     {mode !== 'favorites' && <Pager meta={result.data?.meta} setPage={setPage} />}
     <Button label={can(user, 'projects:create') ? 'Portfolio and new project' : 'Open project portfolio'}
-      icon="open-outline" onPress={() => web('/projects')} />
+      icon="open-outline" onPress={() => go('/projects')} />
   </Scroll>;
 }
 
 const projectLinks: { section: string; title: string; icon: IconName; client?: boolean }[] = [
   { section: 'overview', title: 'Overview', icon: 'pie-chart-outline', client: true },
-  { section: '', title: 'Main table', icon: 'list-outline' },
+  { section: 'groups', title: 'Task groups', icon: 'list-outline' },
   { section: 'board', title: 'Board', icon: 'albums-outline', client: true },
   { section: 'gantt', title: 'Gantt', icon: 'git-network-outline', client: true },
   { section: 'calendar', title: 'Calendar', icon: 'calendar-outline' },
@@ -143,7 +143,7 @@ const projectLinks: { section: string; title: string; icon: IconName; client?: b
   { section: 'settings', title: 'Project settings', icon: 'settings-outline' },
 ];
 
-export function ProjectScreen({ id, request, open, web, user }: ScreenProps & { id: string }) {
+export function ProjectScreen({ id, request, open, go, user }: ScreenProps & { id: string }) {
   const project = useData<Project>(request, projectPath(id));
   const [saving, setSaving] = useState(false);
   const p = usePalette();
@@ -178,7 +178,7 @@ export function ProjectScreen({ id, request, open, web, user }: ScreenProps & { 
       <Heading>Project views</Heading>
       <Card>{projectLinks.filter((link) => (!isClient || link.client) &&
         (link.section !== 'automations' || data.access?.canManage)).map((link) => <Row key={link.section}
-        title={link.title} icon={link.icon} onPress={() => web(projectPath(id, link.section))} />)}</Card>
+        title={link.title} icon={link.icon} onPress={() => go(projectPath(id, link.section))} />)}</Card>
     </>}
   </Scroll>;
 }
@@ -206,7 +206,7 @@ function ProjectTasks({ id, request, open, allowCreate }: Pick<ScreenProps, 'ope
   </View>;
 }
 
-export function Work({ request, user, open, web }: ScreenProps) {
+export function Work({ request, user, open, go }: ScreenProps) {
   const [completed, setCompleted] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -221,7 +221,7 @@ export function Work({ request, user, open, web }: ScreenProps) {
     <View style={styles.buttons}>
       <Button label="Open" primary={!completed} onPress={() => { setCompleted(false); setPage(1); }} />
       <Button label="Completed" primary={completed} onPress={() => { setCompleted(true); setPage(1); }} />
-      <Button label="Calendar and issues" icon="open-outline" onPress={() => web('/my-work')} />
+      <Button label="Calendar and issues" icon="open-outline" onPress={() => go('/my-work')} />
     </View>
     {result.error && <Info error text={result.error} retry={result.reload} />}
     {!result.data && result.loading && <Loading />}
@@ -237,7 +237,7 @@ export function Work({ request, user, open, web }: ScreenProps) {
   </Scroll>;
 }
 
-export function TaskScreen({ id, projectId, request, web }: ScreenProps & { id: string; projectId: string }) {
+export function TaskScreen({ id, projectId, request, go }: ScreenProps & { id: string; projectId: string }) {
   const result = useData<Task & { loggedMinutes: number }>(request, `/tasks/${encodeURIComponent(id)}`);
   const lookups = useData<Lookup[]>(request, '/lookups');
   const [editStatus, setEditStatus] = useState(false);
@@ -279,8 +279,8 @@ export function TaskScreen({ id, projectId, request, web }: ScreenProps & { id: 
         <View style={styles.buttons}>{lookups.data?.filter((item) => item.type === 'TASK_STATUS').map((item) => <Button
           key={item.id} label={item.name} primary={item.id === data.status.id} disabled={saving || item.id === data.status.id} onPress={() => changeStatus(item.id)} />)}</View>
       </>}
-      <Button label="Open task details and updates" icon="open-outline"
-        onPress={() => web(`${projectPath(projectId)}?taskId=${encodeURIComponent(id)}`)} />
+      <Button label="Task details and updates" icon="open-outline"
+        onPress={() => go(`${projectPath(projectId)}?taskId=${encodeURIComponent(id)}`)} />
     </>}
   </Scroll>;
 }
@@ -311,7 +311,7 @@ export function NewTask({ projectId, request, open }: ScreenProps & { projectId:
   </Scroll>;
 }
 
-export function Notifications({ request, web }: ScreenProps) {
+export function Notifications({ request, go }: ScreenProps) {
   const [page, setPage] = useState(1);
   const result = useData<Page<Notice>>(request, '/notifications', { page, limit: 20 });
   const [busy, setBusy] = useState(false);
@@ -343,8 +343,8 @@ export function Notifications({ request, web }: ScreenProps) {
       <Row title={notice.title} subtitle={[notice.body, displayDate(notice.createdAt), !notice.readAt && 'Unread'].filter(Boolean).join(' · ')}
         icon={notice.readAt ? 'notifications-outline' : 'notifications'}
         onPress={notice.link ? () => {
-          if (!notice.readAt) void change(`/notifications/${encodeURIComponent(notice.id)}/read`, 'PATCH', () => web(notice.link!));
-          else if (notice.link) web(notice.link);
+          if (!notice.readAt) void change(`/notifications/${encodeURIComponent(notice.id)}/read`, 'PATCH', () => go(notice.link!));
+          else if (notice.link) go(notice.link);
         } : undefined} />
       <View style={[styles.buttons, local.cardActions]}>
         {!notice.readAt && <Button label="Mark read" disabled={busy} onPress={() => change(`/notifications/${encodeURIComponent(notice.id)}/read`, 'PATCH')} />}
@@ -355,7 +355,7 @@ export function Notifications({ request, web }: ScreenProps) {
   </Scroll>;
 }
 
-export function Menu({ user, web, open, signOut }: ScreenProps & { signOut: () => Promise<void> }) {
+export function Menu({ user, go, open, signOut }: ScreenProps & { signOut: () => Promise<void> }) {
   const root = user.role === 'ROOT' && !user.organization;
   const [signingOut, setSigningOut] = useState(false);
   async function finishSignOut() {
@@ -384,14 +384,15 @@ export function Menu({ user, web, open, signOut }: ScreenProps & { signOut: () =
     { path: '/platform/organizations', title: 'Organizations', icon: 'business-outline', show: root },
     { path: '/platform/admins', title: 'Root admins', icon: 'people-outline', show: root },
     { path: '/platform/feedback', title: 'Feedback inbox', icon: 'chatbox-outline', show: root },
-    { path: root ? '/platform' : viewer(user) ? '/projects' : '/home', title: 'Open full workspace', icon: 'open-outline', show: true },
+    { path: '/search', title: 'Search workspace', icon: 'search-outline', show: !root },
+    { path: '/feedback', title: 'Send feedback', icon: 'chatbox-outline', show: true },
   ];
   return <Scroll>
     <Card><Row title={`${user.firstName} ${user.lastName}`} subtitle={user.organization?.name ?? user.email} icon="person-outline" /></Card>
-    <Card>{entries.filter((entry) => entry.show).map((entry) => <Row key={entry.title} title={entry.title}
-      icon={entry.icon} onPress={() => entry.native ? open(entry.native) : web(entry.path)} />)}</Card>
     <Button testID="sign-out" label={signingOut ? 'Signing out…' : 'Sign out'} icon="log-out-outline"
       disabled={signingOut} onPress={() => void finishSignOut()} />
+    <Card>{entries.filter((entry) => entry.show).map((entry) => <Row key={entry.title} title={entry.title}
+      icon={entry.icon} onPress={() => entry.native ? open(entry.native) : go(entry.path)} />)}</Card>
   </Scroll>;
 }
 

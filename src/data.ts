@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Request } from './bridge';
+import type { Request } from './api';
 import type { Query } from './model';
 
 interface Result<T> {
@@ -9,13 +9,14 @@ interface Result<T> {
   loading: boolean;
 }
 
-export function useData<T>(request: Request, path: string, query?: Query) {
+export function useData<T>(request: Request, path: string, query?: Query, enabled = true) {
   const key = JSON.stringify([path, query]);
   const [result, setResult] = useState<Result<T>>({ key, loading: true });
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     const [url, parameters] = JSON.parse(key) as [string, Query | null];
     setResult((previous) => ({ key, data: previous.key === key ? previous.data : undefined, loading: true }));
@@ -24,9 +25,9 @@ export function useData<T>(request: Request, path: string, query?: Query) {
       (error: Error) => active && setResult((previous) => ({ ...previous, key, error: error.message, loading: false })),
     );
     return () => { active = false; };
-  }, [key, request, revision]);
+  }, [enabled, key, request, revision]);
 
-  return { ...(result.key === key ? result : { key, loading: true }), reload };
+  return { ...(enabled ? result.key === key ? result : { key, loading: true } : { key, loading: false }), reload };
 }
 
 export function useDebounced(value: string): string {

@@ -23,11 +23,6 @@ function json(res, status, data, headers = {}) {
   res.end(data === undefined ? undefined : JSON.stringify(data));
 }
 
-function html(res, content) {
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Segue mobile test</title></head><body>' + content + '</body></html>');
-}
-
 async function bodyOf(req) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
@@ -48,30 +43,20 @@ function createWorkspaceFixture() {
       const method = req.method;
       const session = req.headers.cookie ?? '';
       if (process.env.SEGUE_FIXTURE_TRACE === '1') console.log(method + ' ' + pathname);
-      const redirect = (destination, cookies) => {
-        const headers = { Location: destination };
-        if (cookies) headers['Set-Cookie'] = cookies;
-        res.writeHead(303, headers);
-        res.end();
-      };
-
-      if (method === 'POST' && pathname === '/sign-in') {
+      if (pathname === '/__fixture/health') return json(res, 200, { status: 'ok' });
+      if (method === 'POST' && pathname === '/api/auth/login') {
+        const login = await bodyOf(req);
+        if (login.email !== 'tester@example.test' || login.password !== 'fixture-test-password') {
+          return json(res, 401, { message: 'Incorrect fixture credentials' });
+        }
         state.refreshes = 0;
         state.signedOut = false;
-        return redirect('/home', [cookie('refresh', 'valid'), expiredCookie('access')]);
+        return json(res, 200, { status: 'ok' }, { 'Set-Cookie': [cookie('refresh', 'valid'), expiredCookie('access')] });
       }
       if (method === 'GET' && pathname === '/__fixture/verify') {
         const taskUpdated = state.tasks.some(({ title, status }) => title === 'Native smoke task' && status.id === 'done');
         const verified = state.refreshes > 0 && taskUpdated && state.signedOut;
         return json(res, verified ? 200 : 409, { refreshed: state.refreshes > 0, taskUpdated, signedOut: state.signedOut });
-      }
-      if (pathname === '/login') {
-        return html(res, '<h1>Test workspace sign-in</h1><form method="post" action="/sign-in"><button>Sign in to test workspace</button></form>');
-      }
-      if (!pathname.startsWith('/api/')) {
-        return session.includes('refresh=valid')
-          ? html(res, '<h1>Test workspace web view</h1><a href="/projects/demo/board">Open test board</a>')
-          : redirect('/login');
       }
       if (pathname === '/api/auth/refresh' && method === 'POST') {
         if (!session.includes('refresh=valid')) return json(res, 401, { message: 'Sign-in required' });
@@ -95,6 +80,7 @@ function createWorkspaceFixture() {
           myTasks: state.tasks, projects: [project()], upcomingMilestones: [],
         });
       }
+      if (pathname === '/api/projects/demo/members') return json(res, 200, []);
       if (pathname === '/api/projects/navigation') return json(res, 200, [project()]);
       if (pathname === '/api/projects') return json(res, 200, pageOf([project()]));
       if (pathname === '/api/projects/demo') return json(res, 200, project());

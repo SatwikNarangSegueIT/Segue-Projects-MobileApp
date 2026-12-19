@@ -32,8 +32,9 @@ export default {
       }],
     }),
   },
-  plugins: localHttp ? [
-    ['expo-build-properties', { android: { usesCleartextTraffic: true } }],
-  ] : [],
+  plugins: [
+    ['expo-image-picker', { photosPermission: 'Segue Project uses your photo library for profile photos and attachments.', cameraPermission: false, microphonePermission: false }],
+    ...(localHttp ? [['expo-build-properties', { android: { usesCleartextTraffic: true } }]] : []),
+  ],
   extra: { segueOrigin: url.origin },
 };
