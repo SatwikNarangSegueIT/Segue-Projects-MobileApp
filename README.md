@@ -20,6 +20,15 @@ Expo generates both native projects from `app.config.js`. To use another Segue d
 
 The production database runs behind the API. A change of database provider can be handled server-side if the API origin and contract remain compatible.
 
+## Installable builds with EAS
+
+Create an Expo account and a project for this repository in the Expo dashboard. Keep the Expo project slug `segue-project-mobile`. Set `EXPO_OWNER` to the Expo account or organization name and `EAS_PROJECT_ID` to the project's UUID before running EAS CLI. Both identifiers are public. Run `npx eas-cli@28.5.0 login` locally to authenticate. Keep signing credentials in EAS.
+
+- Android testing uses the APK from `npx eas-cli@28.5.0 build --platform android --profile preview`. Share the EAS installation URL with testers.
+- iPhone testing uses the store build from `npx eas-cli@28.5.0 build --platform ios --profile production`. An Apple Developer account and an App Store Connect app record are required. Submit the build with `npx eas-cli@28.5.0 submit --platform ios --profile production --latest` and invite testers through TestFlight.
+
+Both profiles load the deployed Segue website, including its sign-in flow and its same-origin `/api` backend. To diagnose a database error, check `https://projects.segueit.com/api/health`. The API reports `database: "up"` when it can query PostgreSQL. If it reports `database: "down"`, check the deployed API's database connectivity and configuration before retrying sign-in.
+
 ## Test and distribution
 
 **Native builds** on GitHub Actions builds an Android test APK and an iOS Simulator app. Its `device_smoke` option builds with a loopback test website and exercises rendering, cookie-backed sign-in, project navigation and sign-out. Those artifacts have `fixture` in the name. Fixture tests and native compilation can run independently of the deployed database.
