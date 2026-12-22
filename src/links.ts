@@ -27,6 +27,17 @@ export function incomingPath(input: string): string | null {
   }
 }
 
+export function externalWorkspaceLink(input: string): boolean {
+  try {
+    const target = new URL(input);
+    if (target.username || target.password) return false;
+    return target.protocol === 'https:' || target.protocol === 'mailto:' || target.protocol === 'tel:' ||
+      (target.protocol === 'otpauth:' && target.hostname === 'totp');
+  } catch {
+    return false;
+  }
+}
+
 export const projectPath = (id: string, section = '') =>
   `/projects/${encodeURIComponent(id)}${section ? '/' + section : ''}`;
 

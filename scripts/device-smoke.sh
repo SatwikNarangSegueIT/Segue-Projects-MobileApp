@@ -53,10 +53,10 @@ case "${1:-}" in
     xcrun simctl install "$device_id" "ios/build/Build/Products/Release-iphonesimulator/SegueProject.app"
     xcrun simctl launch "$device_id" com.segueit.projects
     for attempt in {1..30}; do
-      if grep -qx 'GET /api/auth/me' "$fixture_log"; then break; fi
+      if grep -qx 'GET /home' "$fixture_log"; then break; fi
       sleep 1
     done
-    if ! grep -qx 'GET /api/auth/me' "$fixture_log"; then
+    if ! grep -qx 'GET /home' "$fixture_log"; then
       report_failure 'The iOS app launched but did not reach the local workspace.'
       exit 1
     fi
@@ -68,7 +68,7 @@ case "${1:-}" in
     ;;
 esac
 
-curl --fail-with-body --silent --show-error http://127.0.0.1:8123/__fixture/verify || {
-  report_failure 'The test workspace did not record refresh, task completion, and sign-out.'
+curl --fail-with-body --silent --show-error http://127.0.0.1:8123/__fixture/web-verify || {
+  report_failure 'The test workspace did not record board navigation and sign-out.'
   exit 1
 }

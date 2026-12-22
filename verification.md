@@ -1,6 +1,6 @@
 # Device verification
 
-Run `npm ci`, `npm run typecheck`, and `npm test` to check native API paths, link handling, cookie renewal and work-item mutations against the fixture. GitHub Actions **Native builds** with `device_smoke` enabled exercises the installed Android and iOS apps against the same fixture. Test packages point to the runner's local API.
+Run `npm ci`, `npm run typecheck`, and `npm test` for URL and API contract checks. GitHub Actions **Native builds** with `device_smoke` enabled checks that the installed app renders a local website, keeps its session across pages, opens a project board, and signs out. Use a real Segue test deployment to exercise production sign-in and feature workflows.
 
 ## Segue-Project deployment
 

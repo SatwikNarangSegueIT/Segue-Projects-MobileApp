@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       device_smoke:
-        description: Exercise the app on both simulators against a local test workspace
+        description: Exercise website rendering, navigation and cookies against a local test workspace
         type: boolean
         default: false
       platform:

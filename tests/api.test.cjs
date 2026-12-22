@@ -23,7 +23,7 @@ function loadSource(filename, modules = {}) {
 const { createApi, apiPath } = loadSource('api.ts');
 
 test('workspace links and native API paths are restricted to their expected origins', () => {
-  const { origin, incomingPath, workspacePath, isPublicPage } = loadSource('links.ts', {
+  const { origin, incomingPath, workspacePath, isPublicPage, externalWorkspaceLink } = loadSource('links.ts', {
     'expo-constants': {}, 'react-native-url-polyfill': require('whatwg-url-without-unicode'),
   });
   assert.equal(incomingPath('segueproject://invite/abcd?source=email'), '/invite/abcd?source=email');
@@ -33,6 +33,12 @@ test('workspace links and native API paths are restricted to their expected orig
   assert.equal(incomingPath('https://projects.segueit.com@example.com/invite/a'), null);
   assert(isPublicPage('/invite/abc?source=email'));
   assert(!isPublicPage('/projects/abc'));
+  assert(externalWorkspaceLink('https://example.com/meeting'));
+  assert(externalWorkspaceLink('mailto:help@example.com'));
+  assert(externalWorkspaceLink('otpauth://totp/Segue'));
+  assert(!externalWorkspaceLink('file:///private/example'));
+  assert(!externalWorkspaceLink('javascript:alert(1)'));
+  assert(!externalWorkspaceLink('https://user:password@example.com'));
   assert.equal(apiPath('/tasks', { mine: true, search: 'A+B / C', page: 2 }), '/api/tasks?mine=true&search=A%2BB+%2F+C&page=2');
   assert.throws(() => apiPath('//example.com'));
   assert.throws(() => apiPath('/../auth'));

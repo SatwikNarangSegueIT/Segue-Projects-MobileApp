@@ -2,56 +2,9 @@ appId: com.segueit.projects
 ---
 - launchApp:
     clearState: true
-- tapOn:
-    id: login-email
-- inputText: tester@example.test
-- tapOn:
-    id: login-password
-- inputText: fixture-test-password
-- hideKeyboard
-- tapOn:
-    id: sign-in
-- assertVisible: Hello, Mobile
-- tapOn: All projects
-- tapOn:
-    id: project-demo
-    retryTapIfNoChange: true
-- assertVisible: Project
-- scrollUntilVisible:
-    element: New task
-    direction: DOWN
-- tapOn: New task
-- tapOn:
-    id: task-title
-- inputText: Native smoke task
-- hideKeyboard
-- tapOn: Create task
-- assertVisible: Native smoke task
-- tapOn:
-    id: task-status
-- scrollUntilVisible:
-    element: Done
-    direction: DOWN
-- tapOn: Done
-- scrollUntilVisible:
-    element:
-      id: task-status
-    direction: UP
-- extendedWaitUntil:
-    visible: '.*Done.*'
-    timeout: 10000
-- scrollUntilVisible:
-    element: Task details and updates
-    direction: DOWN
-- tapOn: Task details and updates
-- assertVisible: Edit task
-- tapOn:
-    id: tab-menu
-- assertVisible: Workspace
-- tapOn:
-    id: sign-out
-    retryTapIfNoChange: true
-- extendedWaitUntil:
-    visible:
-      id: sign-in
-    timeout: 18000
+- tapOn: Sign in to test workspace
+- assertVisible: Test workspace home
+- tapOn: Open test board
+- assertVisible: Test project board
+- tapOn: Sign out
+- assertVisible: Test workspace sign-in

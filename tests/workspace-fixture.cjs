@@ -23,6 +23,18 @@ function json(res, status, data, headers = {}) {
   res.end(data === undefined ? undefined : JSON.stringify(data));
 }
 
+function html(res, content) {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Segue test workspace</title></head><body>' + content + '</body></html>');
+}
+
+function redirect(res, destination, cookies) {
+  const headers = { Location: destination };
+  if (cookies) headers['Set-Cookie'] = cookies;
+  res.writeHead(303, headers);
+  res.end();
+}
+
 async function bodyOf(req) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
@@ -31,6 +43,7 @@ async function bodyOf(req) {
 
 function createWorkspaceFixture() {
   const state = { tasks: [], favorites: false, refreshes: 0, goals: null, timeEntries: [], signedOut: false };
+  const web = { visitedBoard: false, signedOut: false };
   const today = new Date().toISOString().slice(0, 10);
   const project = () => ({
     ...projectRef, description: null, status: { name: 'Active' }, endDate: null, isArchived: false,
@@ -44,6 +57,30 @@ function createWorkspaceFixture() {
       const session = req.headers.cookie ?? '';
       if (process.env.SEGUE_FIXTURE_TRACE === '1') console.log(method + ' ' + pathname);
       if (pathname === '/__fixture/health') return json(res, 200, { status: 'ok' });
+      if (pathname === '/__fixture/web-verify') {
+        return json(res, web.visitedBoard && web.signedOut ? 200 : 409, web);
+      }
+      if (method === 'GET' && pathname === '/login') {
+        return html(res, '<h1>Test workspace sign-in</h1><form method="post" action="/sign-in"><button>Sign in to test workspace</button></form>');
+      }
+      if (method === 'POST' && pathname === '/sign-in') {
+        web.visitedBoard = false;
+        web.signedOut = false;
+        return redirect(res, '/home', cookie('web-session', 'valid'));
+      }
+      if (pathname === '/' || pathname === '/home' || pathname === '/projects/demo/board' ||
+          (method === 'POST' && pathname === '/sign-out')) {
+        if (!session.includes('web-session=valid')) return redirect(res, '/login');
+        if (pathname === '/sign-out') {
+          web.signedOut = true;
+          return redirect(res, '/login', expiredCookie('web-session'));
+        }
+        if (pathname === '/projects/demo/board') {
+          web.visitedBoard = true;
+          return html(res, '<h1>Test project board</h1><form method="post" action="/sign-out"><button>Sign out</button></form>');
+        }
+        return html(res, '<h1>Test workspace home</h1><nav><a href="/projects/demo/board">Open test board</a></nav>');
+      }
       if (method === 'POST' && pathname === '/api/auth/login') {
         const login = await bodyOf(req);
         if (login.email !== 'tester@example.test' || login.password !== 'fixture-test-password') {
