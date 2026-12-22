@@ -22,7 +22,7 @@ The production database runs behind the API. A change of database provider can b
 
 ## Installable builds with EAS
 
-Create an Expo account and a project for this repository in the Expo dashboard. Keep the Expo project slug `segue-project-mobile`. Set `EXPO_OWNER` to the Expo account or organization name and `EAS_PROJECT_ID` to the project's UUID before running EAS CLI. Both identifiers are public. Run `npx eas-cli@28.5.0 login` locally to authenticate. Keep signing credentials in EAS.
+Run EAS CLI from this repository. The app is configured for the `segue-projects` Expo project (`69708e35-69cc-439b-b152-67ffab6be641`). Run `npx eas-cli@28.5.0 whoami` to check your session and `npx eas-cli@28.5.0 project:info` to verify access. If needed, run `npx eas-cli@28.5.0 login` and sign in to the Expo account linked to GitHub. Set `EXPO_OWNER` to the account or organization shown in the Expo dashboard if the project belongs to a different owner than the one signed in. Keep signing credentials in EAS.
 
 - Android testing uses the APK from `npx eas-cli@28.5.0 build --platform android --profile preview`. Share the EAS installation URL with testers.
 - iPhone testing uses the store build from `npx eas-cli@28.5.0 build --platform ios --profile production`. An Apple Developer account and an App Store Connect app record are required. Submit the build with `npx eas-cli@28.5.0 submit --platform ios --profile production --latest` and invite testers through TestFlight.
